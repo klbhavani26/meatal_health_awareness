@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mental Health Awareness App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<style>
+*{box-sizing:border-box; font-family:"Segoe UI",sans-serif;}
+body{margin:0; height:100vh; background:url("https://images.unsplash.com/photo-1506126613408-eca07ce68773") center/cover no-repeat; display:flex; justify-content:center; align-items:center; color:white;}
+.page{display:none; width:90%; max-width:900px; background:rgba(0,0,0,0.45); backdrop-filter:blur(14px); border-radius:30px; padding:45px; position:relative;}
+.page.active{display:block;}
+.top-bar{position:absolute; top:20px; left:20px; right:20px; display:flex; justify-content:space-between;}
+.nav-btn{padding:10px 20px; border:none; border-radius:30px; cursor:pointer; color:white; background:rgba(255,255,255,.25);}
+h2{text-align:center;margin-bottom:25px;}
+.grid{display:flex; justify-content:center; gap:30px; flex-wrap:wrap;}
+.circle{width:165px; height:165px; border-radius:50%; background:rgba(255,255,255,0.25); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; transition:.3s;}
+.circle:hover{background:rgba(56,178,172,.7); transform:scale(1.08);}
+.icon{font-size:32px;margin-bottom:8px;}
+.message-box{margin-top:25px; background:rgba(255,255,255,.25); padding:22px; border-radius:18px; text-align:center; line-height:1.6;}
+input{width:260px; padding:12px; border:none; border-radius:30px; margin:10px auto; display:block;}
+button.main{padding:10px 22px; border:none; border-radius:25px; margin:10px; cursor:pointer;}
+.moods{display:flex; justify-content:center; gap:18px;}
+.mood{width:55px; height:55px; background:#38b2ac; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; cursor:pointer;}
+@media(max-width:600px){.grid{flex-direction:column}}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="login" class="page active">
+  <h2>Welcome 🌿</h2>
+  <p style="text-align:center">Your calm space for mental well-being</p>
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Password">
+  <div style="text-align:center">
+    <button class="main" onclick="signup()">Sign Up</button>
+    <button class="main" onclick="loginUser()">Login</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page">
+  <div class="top-bar">
+    <button class="nav-btn" onclick="logout()">⬅ Back</button>
+    <button class="nav-btn" onclick="logout()">Logout</button>
+  </div>
+  <h2>Dashboard</h2>
+  <div class="grid">
+    <div class="circle" onclick="showPage('mood')"><div class="icon">😊</div>Mood Check</div>
+    <div class="circle" onclick="showPage('quick')"><div class="icon">⚡</div>Quick Relief</div>
+    <div class="circle" onclick="showPage('quote')"><div class="icon">💡</div>Daily Quote</div>
+  </div>
+</div>
+
+<!-- MOOD PAGE -->
+<div id="mood" class="page">
+  <button class="nav-btn" onclick="goHome()">⬅ Back</button>
+  <h2>How are you feeling?</h2>
+  <div class="moods">
+    <div class="mood" onclick="setMood('😊 “Stop waiting for Friday, for someone to fall in love with you, for life. Happiness is achieved when you stop waiting for it and make the most of the moment you are in now.” ✨')">😊</div>
+    <div class="mood" onclick="setMood('😌 Our anxiety does not empty tomorrow of its sorrows, but only empties today of its strengths 🌿')">😌</div>
+    <div class="mood" onclick="setMood('💙 There are moments when I wish I could roll back the clock and take all the sadness away, but I have the feeling that if I did, the joy would be gone as welle')">😔</div>
+    <div class="mood" onclick="setMood('🔥 Anger makes you smaller, while forgiveness forces you to grow beyond what you were. .')">😡</div>
+  </div>
+  <div class="message-box" id="moodMsg">Select a mood to receive guidance 💙</div>
+</div>
+
+<!-- QUICK RELIEF PAGE -->
+<div id="quick" class="page">
+  <button class="nav-btn" onclick="goHome()">⬅ Back</button>
+  <h2>Quick Relief</h2>
+  <div class="grid">
+    <div class="circle" onclick="startBreathing()"><div class="icon">🧘</div>Breathing</div>
+    <div class="circle" onclick="toggleMusic()"><div class="icon">🎵</div>Music</div>
+  </div>
+  <div class="message-box" id="quickMsg">Select an option to relax 🌿</div>
+</div>
+
+<!-- DAILY QUOTE PAGE -->
+<div id="quote" class="page">
+  <button class="nav-btn" onclick="goHome()">⬅ Back</button>
+  <h2>Daily Quote 💛</h2>
+  <div class="message-box" id="quoteBoxPage">Your inspiration will appear here 💛</div>
+  <button class="main" style="display:block; margin:auto;" onclick="showQuotePage()">Show Quote</button>
+</div>
+
+<!-- NATURE MUSIC -->
+<audio id="music" loop>
+  <source src="https://www.orangefreesounds.com/wp-content/uploads/2018/07/Relaxing-nature-music-quiet-river.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* Firebase */
+firebase.initializeApp({
+  apiKey:"AIzaSyDcUITLTy6j27Fut8BjguheiKLAQ4wsbGQ",
+  authDomain:"mental-health-app-55d45.firebaseapp.com",
+  projectId:"mental-health-app-55d45"
+});
+const auth=firebase.auth();
+
+/* NAVIGATION */
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function goHome(){showPage("dashboard")}
+
+/* AUTH */
+function signup(){
+  auth.createUserWithEmailAndPassword(email.value,password.value)
+    .then(()=>alert("Signup successful"))
+    .catch(e=>alert(e.message));
+}
+function loginUser(){
+  auth.signInWithEmailAndPassword(email.value,password.value)
+    .then(()=>showPage("dashboard"))
+    .catch(e=>alert(e.message));
+}
+function logout(){
+  auth.signOut();
+  showPage("login");
+}
+
+/* MOOD */
+function setMood(t){moodMsg.innerHTML=t}
+
+/* QUOTES */
+const quotes=["🌟 Believe in yourself and all that you are.","🌿 Calm mind brings strength.","💙 It's okay to not be okay."];
+function showQuotePage(){
+  const randomQuote = quotes[Math.floor(Math.random()*quotes.length)];
+  document.getElementById("quoteBoxPage").innerHTML = randomQuote;
+}
+
+/* BREATHING */
+let step=0;
+const steps=["Inhale 4 seconds 🫁","Hold 4 seconds ✨","Exhale 6 seconds 😌"];
+function startBreathing(){
+  step=0;
+  quickMsg.innerHTML=steps[0];
+  const i=setInterval(()=>{
+    step++;
+    if(step>=steps.length){
+      clearInterval(i);
+      quickMsg.innerHTML="Repeat 5 times 🌿";
+    }else quickMsg.innerHTML=steps[step];
+  },4000);
+}
+
+/* MUSIC */
+const music = document.getElementById("music");
+let playing=false;
+music.volume=0.5;
+
+// Music only plays on button click
+function toggleMusic(){
+  if(!playing){
+    music.play().catch(e=>console.log("Audio play blocked:",e));
+    quickMsg.innerHTML="🎵 Nature music playing… relax 🌿";
+    playing=true;
+  } else {
+    music.pause();
+    quickMsg.innerHTML="🎵 Music paused";
+    playing=false;
+  }
+}
+</script>
+</body>
+</html>
